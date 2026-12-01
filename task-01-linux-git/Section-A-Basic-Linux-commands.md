@@ -1,0 +1,26 @@
+# Section A — Basic Linux commands
+
+- `pwd`
+---
+- `ls -lah`
+---
+- `mkdir -p robot_ws/{src/{navigation,localization},config,logs}`
+---
+- `touch main.cpp config.yaml README.md`
+---
+- `cp -r robot_ws backup`
+---
+- `mv config.yaml robot_config.yaml`
+---
+- `tail -n 20 /var/log/syslog `
+---
+- `which python3`
+---
+- `cd /` : root
+- `cd ~` : home dir
+- `cd ..` : back to previous (parent) dir 
+- `cd -` : back to the previous dir + pwd
+---
+- `man chmod`
+- `info chmod`
+- `chmod --help`
