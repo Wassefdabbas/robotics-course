@@ -7,6 +7,7 @@ My solutions and notes for the robotics course tasks.
 | # | Task | Status |
 |---|---|---|
 | 01 | [Ubuntu Linux Command Line & Git Exam](task-01-linux-git/) | Done |
+| 02 | [Racing Car](task-02-racing-car/) | Done
 
 ## Task 01: Ubuntu Linux Command Line & Git Exam
 
