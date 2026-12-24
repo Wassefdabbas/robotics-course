@@ -196,3 +196,67 @@ Each subscriber receives all 20 scans per second.
     - DDS is **middleware**, a layer **on top of** transport protocols (TCP, UDP) 
     - it usually uses **UDP**
     - it adds things TCP doesn't have automatic discovery, QoS (settings for topic), publish/subscribe
+
+## Q15. Autonomous delivery robot: system design
+
+### 1. ROS nodes
+- **camera_node:** publishes camera images
+- **lidar_node:** publishes LiDAR scans
+- **imu_node:** publishes acceleration and rotation
+- **localization_node:** calculates where the robot is
+- **navigation_node:** plans the path and sends velocity commands
+- **motor_controller_node:** moves the wheels, and reports how far they turned
+- **battery_monitor_node:** publishes the battery level
+- **emergency_stop_node:** stops the robot when something is dangerous
+
+### 2. Topics and services
+**Topics** (continuous data):
+| Topic | Data |
+|---|---|
+| `/camera/image` | camera images |
+| `/scan` | LiDAR scans |
+| `/imu` | acceleration and rotation |
+| `/odom` | wheel movement |
+| `/pose` | robot position |
+| `/cmd_vel` | velocity commands |
+| `/battery_state` | battery level |
+| `/emergency_stop` | stop signal (true / false) |
+
+**Services** (one request, one answer):
+| Service | Use |
+|---|---|
+| `/get_battery_percentage` | ask the battery level once |
+| `/reset_localization` | reset the robot position |
+| `/reset_emergency_stop` | release the stop after the danger is gone |
+
+### 3. Publishers and subscribers
+| Topic | Publisher | Subscribers |
+|---|---|---|
+| `/camera/image` | camera_node | navigation_node |
+| `/scan` | lidar_node | localization_node, navigation_node, emergency_stop_node |
+| `/imu` | imu_node | localization_node |
+| `/odom` | motor_controller_node | localization_node |
+| `/pose` | localization_node | navigation_node |
+| `/cmd_vel` | navigation_node | motor_controller_node |
+| `/battery_state` | battery_monitor_node | navigation_node, emergency_stop_node |
+| `/emergency_stop` | emergency_stop_node | motor_controller_node, navigation_node |
+
+### 4. [diagram.png](diagram.png)
+
+### 5. Reliable vs low latency
+- **reliable is more important** (every message must arrive):
+    - `/emergency_stop`: a lost stop message can cause a crash
+    - `/cmd_vel`: but keep only the **last** command (see Q12)
+    - `/battery_state`: slow data, but it must not be lost
+    - all **services**: the client waits for an answer
+- **low latency is more important** (the newest data matters and old data is useless):
+    - `/camera/image`, `/scan`, `/imu`: fast data, many messages per second
+    - if one is lost, a new one comes a few milliseconds later → **best effort**
+- note: the emergency stop needs **both** (reliable and fast). In real robots it also has a **hardware button** that cuts the motor power, so it works even if the software or network fails
+
+### 6. Role of DDS
+- **discovery:** all 8 nodes find each other automatically, no master needed
+- **data transfer:** moves all the messages between nodes
+- **network:** nodes can run on different computers (for example camera processing on a stronger computer)
+- **many robots:** with `ROS_DOMAIN_ID` or namespaces, many delivery robots can share the same Wi-Fi (see Q13)
+- **QoS:** lets us set settings for each topic differently
