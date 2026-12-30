@@ -9,6 +9,8 @@ My solutions and notes for the robotics course tasks.
 | 01 | [Ubuntu Linux Command Line & Git Exam](task-01-linux-git/) | Done |
 | 02 | [Racing Car](task-02-racing-car/) | Done |
 | 03 | [ROS Fundamentals](task-03-ROS-fundamentals/) | Done |
+| 04 | [ROS Commands](task-04-ROS-commands/) | In Progress |
+
 
 
 ## Task 01: Ubuntu Linux Command Line & Git Exam
