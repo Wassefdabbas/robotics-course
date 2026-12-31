@@ -96,3 +96,121 @@ there is a turtle that subscribeس on this topic but no publisher that publish o
 6. this `ros2 topic info /turtle1/cmd_vel --verbose` show the publisher and subscriber name
 
 7. `ros2 topic echo` this create another subscriber, so teh number of subscriber will increased by 1
+
+## Q15. Final Practical Challenge – Multi-Robot Mission
+
+### Mission 1 – Initialize the environment
+- `ros2 run turtlesim  turtlesim_node`
+- `ros2 service call /spawn turtlesim/srv/Spawn "{x: 2.0, y: 8.0, theta: 0.0, name: 'robot2'}"`
+- `ros2 service call /spawn turtlesim/srv/Spawn "{x: 8.0, y: 2.0, theta: 1.57, name: 'robot3'}"`
+
+Proof - [Mission-1-Image](Mission1.png)
+
+### Mission 2 – Explore the system
+1. `ros2 node list`
+2. `ros2 topic list -t`
+3. `ros2 service list`
+4. `ros2 action list`
+5. NO, spawning two additional turtles does not create two additional ROS 2 nodes.
+- we can see that `ros2 node list` shows only one node `/turtlesim`
+- each turtle has its own topics, services and actions
+- all turtles are managed by the same `/turtlesim` node
+
+Proof - [Mission-2-Image](Mission2.png)
+
+### Mission 3 – Control the robots 
+- `ros2 run turtlesim turtle_teleop_key`
+- `ros2 topic pub /robot2/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 2.0}, angular: {z: 1.0}}"`
+- `ros2 action send_goal /robot3/rotate_absolute turtlesim/action/RotateAbsolute "{theta: 3.14}" --feedback`
+
+Proof - [Mission-3-Image](Mission3.png)
+
+### Mission 4 – Monitor the robots 
+- `ros2 topic echo /robot2/pose`
+- `ros2 topic hz /robot2/pose`
+- `ros2 topic echo /turtle1/cmd_vel`
+- we use it in Mission 3 `ros2 action send_goal /robot3/rotate_absolute turtlesim/action/RotateAbsolute "{theta: 3.14}" --feedback`
+- `ros2 topic info /robot2/cmd_vel --verbose`
+
+### Mission 5 – Recover and clean up
+- if we want to stop `robot2` we have to stop the publishing on the topic, we can use `ctrl+c` to stop it
+- but if we use `ros2 topic pub /robot2/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0}, angular: {z: 0.0}}"` or even use it with `--once`:
+    - the first publisher will keep sending `angular z = 1`.
+    - at the same time, the second publisher sends `angular z = 0`.
+    - so the robot will keep switching between moving and stopping (glitching).
+
+- `ros2 service call /kill turtlesim/srv/Kill "{name: 'robot3'}"`
+- `ros2 service call /clear std_srvs/srv/Empty "{}"`
+    - clear the lines and backdround
+- `ros2 service call /reset std_srvs/srv/Empty "{}"`
+    - reset everythings and all other turtules will delete, just the default will stay
+
+### Mission 6 – Explain the architecture 
+
+```
+
+                    ROS 2 ARCHITECTURE
+
++------------------------------------------------+
+|                 /turtlesim                     |
+|                  NODE                          |
+|                                                |
+|  +----------------+  +----------------------+  |
+|  | Topic          |  | Topic                |  |
+|  | /robot2/pose   |  | /robot3/pose         |  |
+|  | Publisher      |  | Publisher            |  |
+|  +-------+--------+  +----------+-----------+  |
+|          |                      |              |
+|  +-------v--------+  +----------v-----------+  |
+|  | Topic          |  | Topic                |  |
+|  | /robot2/cmd_vel|  | /robot3/cmd_vel      |  |
+|  | Subscriber     |  | Subscriber           |  |
+|  +----------------+  +----------------------+  |
+|                                                |
+|  Services:                                     |
+|  /spawn, /kill, /clear, /reset                 |
+|  Service Servers                               |
+|                                                |
+|  Actions:                                      |
+|  /robot2/rotate_absolute                       |
+|  /robot3/rotate_absolute                       |
+|  /turtle1/rotate_absolute                      |
+|  Action Servers                                |
++------------------------------------------------+
+
+          ^                         |
+          |                         |
+          | Topic messages          | Topic messages
+          |                         v
+
++----------------------+   +----------------------+
+| Publisher:           |   | Subscriber:          |
+| /robot2/cmd_vel      |   | /robot2/pose         |
+|                      |   |                      |
+| Publisher:           |   | Subscriber:          |
+| /turtle1/cmd_vel     |   | /robot3/pose         |
++----------------------+   +----------------------+
+
++----------------------+       +----------------------+
+|   Service Client     | ----> |   Service Server     |
+|                      |       |   /turtlesim         |
+|   /spawn             | <---- |   Response           |
++----------------------+       +----------------------+
+
++----------------------+       +----------------------+
+|    Action Client     | ----> |    Action Server     |
+|                      |       |    /robot3/rotate    |
+|    Goal (theta)      |       |                      |
+|                      | <---- |    Feedback          |
+|                      | <---- |    Result            |
++----------------------+       +----------------------+
+
+```
+
+
+- DDS is the middleware that enables the various components of ROS 2 (nodes) communicate with one another
+
+1. when a "publisher" sends a message to the topic `/robot2/cmd_vel`, the DDS system delivers that message to the "subscriber" in our example `/turtlesim`
+2. when `/turtlesim` publishes data to the topic `/robot2/pose`, DDS routes this message to any nodes subscribed to that topic
+
+- This system allows nodes to communicate without needing to know the internal implementation details of one another
