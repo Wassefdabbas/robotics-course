@@ -73,9 +73,11 @@ first we should know these 2 methods to send data through network:
 2. at first `A` does NOT know `B` IP, can not communicate directly, so will send message to all devices to group Ip, will recevied to all devices in same group, like `B` will say (i got it, and this is my IP).
 
 3. 
-Unicast | connect to 1 device | for 1 recever
-Multicast | all devices in group 1 to many| in same group
-Broadcast | All devices on the local network 1 to all 
+| type | who receives it? | relation |
+|---|---|---|
+| Unicast | 1 specific device | 1 to 1 |
+| Multicast | All devices in the same group | 1 to many |
+| Broadcast | All devices on the local network | 1 to all |
 
 4. no, discover the devices and sending data 2 differnt things, in our example mostly we will use `unicast` on UDP because we have images `/camera/image_raw`from `192.168.1.10` to  `192.168.1.20`
 
