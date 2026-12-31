@@ -58,6 +58,32 @@ I think we can do longtime task with services but we cannot cancle it, or see th
 
 
 ## Q13. DDS Discovery and Networking 
+first we should know these 2 methods to send data through network:
+- Unicast: send just to 1 specific device (1 to 1), we must have the ip of the recived device.
+    - like sending message on private chat on whatsapp.
+- Multicast: send to many devices (1 to many)
+    - like sending message on whatsapp gorup
+
+1. by DDS automatic discovery, it's need 2 steps
+    - discove all devices: each device send a message to `Multicast` address, so in this way `B` knows that `A` address is `192.168.1.10`
+    - endpoints, they know publisher and subscriber information (topic name, message type, and setting QoS)  
+
+    - but must be same network and same `ROS_DOMAIN_ID`
+
+2. at first `A` does NOT know `B` IP, can not communicate directly, so will send message to all devices to group Ip, will recevied to all devices in same group, like `B` will say (i got it, and this is my IP).
+
+3. 
+Unicast | connect to 1 device | for 1 recever
+Multicast | all devices in group 1 to many| in same group
+Broadcast | All devices on the local network 1 to all 
+
+4. no, discover the devices and sending data 2 differnt things, in our example mostly we will use `unicast` on UDP because we have images `/camera/image_raw`from `192.168.1.10` to  `192.168.1.20`
+
+5. the devices may not see (discover) each other, so there is no way to connect and receive images (data)
+
+6. cannot discover each others and data cannot received, even if they are on same network, this will helps if there are many teams on the same network, but we do not want to connect them together
+
+7. غes, the main goal of Multicast is to discover the devices, so we can use another method to let devices discover each other, like writing the IP of the other device manually
 
 ## Q14. Troubleshooting a ROS 2 system
 
